@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "practice_mode": true,
+  "camera_enabled": false,
+  "microphone_enabled": false,
+  "cloud_enabled": false,
+  "desktop_output_enabled": false,
+  "mirror_preview": true,
+  "preferred_hand": "auto"
+}

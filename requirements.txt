@@ -1,0 +1,6 @@
+# Tested direct dependencies resolved inside the project .venv (Python 3.14.4 x64)
+mediapipe==1.5.0
+numpy==2.5.5
+opencv-contrib-python==5.1.0.95
+PySide6==6.12.1
+pytest==9.2.0
