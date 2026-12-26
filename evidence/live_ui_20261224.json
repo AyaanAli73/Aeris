@@ -1,0 +1,15 @@
+{
+  "schema": "aeris_evidence_v1",
+  "scope": "live_windows_ui_check",
+  "date": "2026-12-24",
+  "script": "scripts/live_ui_check.py",
+  "contains_personal_content": false,
+  "contains_credentials": false,
+  "exit_code": 0,
+  "duration_s": 218,
+  "results": {
+    "setup_wizard": {"status": "PASS", "completed_count": 2, "restored_state": "Paused"},
+    "status_strip_stop": {"status": "PASS", "stop_clicks": 4},
+    "comfort_settings": {"status": "PASS", "saved_alpha": 0.75, "dwell_ms": 850, "hand": "auto"}
+  }
+}

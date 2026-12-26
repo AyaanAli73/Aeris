@@ -1,0 +1,29 @@
+{
+  "schema": "aeris_evidence_v1",
+  "scope": "live_windows_privacy_db_check",
+  "date": "2026-12-25",
+  "script": "scripts/live_privacy_db_check.py",
+  "contains_personal_content": false,
+  "contains_credentials": false,
+  "exit_code": 0,
+  "duration_s": 33,
+  "results": {
+    "localappdata_sqlite": {
+      "status": "PASS",
+      "schema_version": 2,
+      "restored_state": "Paused",
+      "backup_ok": true,
+      "backup_bytes": 45056,
+      "cascade_delete_ok": true,
+      "removed_trials": 1,
+      "temp_files_cleaned": true
+    },
+    "privacy_toggles": {
+      "status": "PASS",
+      "independent_steps": 4
+    },
+    "gesture_editor_live": {
+      "status": "NOT_INTERACTED"
+    }
+  }
+}

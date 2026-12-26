@@ -1,0 +1,27 @@
+{
+  "schema": "aeris_evidence_v1",
+  "scope": "live_windows_practice_hardware",
+  "date": "2026-12-24",
+  "script": "scripts/live_safety_check.py",
+  "contains_personal_content": false,
+  "contains_credentials": false,
+  "exit_code": 0,
+  "results": {
+    "T02": {
+      "status": "PASS",
+      "unmarked_frames": 63,
+      "unwanted_actions": 0
+    },
+    "T04": {
+      "status": "PASS",
+      "note": "Simulated owned drag released cleanly when ID 07 absent (owned=0); full printed-card drag drop also pending under T08."
+    },
+    "T11": {
+      "status": "PASS",
+      "hotkey": "Ctrl+Alt+F10",
+      "triggers_verified_live": 5,
+      "failed_releases": 0,
+      "note": "4 triggers verified in run 1 (epoch 1->4) + 1 trigger in run 2 (epoch=1) after BUG-08 wintypes fix."
+    }
+  }
+}

@@ -7,6 +7,7 @@ keyboard, or OS input events.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QMouseEvent, QPainter, QPaintEvent, QPen
@@ -351,3 +352,188 @@ class InertPracticeEventSink:
 
     def clear(self) -> None:
         self._events.clear()
+
+
+@dataclass(frozen=True)
+class DispatchedPracticeClick:
+    """Recorded practice-only left/right click event (never sent to Windows OS)."""
+
+    event_id: str
+    button: str
+    target_id: str | None
+    epoch: int
+    mode: str
+    is_double_click_second: bool
+    target_x: float
+    target_y: float
+
+
+class PracticeClickDispatcher:
+    """Single practice dispatcher verifying mode, session, epoch, target & dedup.
+
+    Re-checks mode, active session state, epoch equality, and target identity
+    at dispatch time so mode switches, stale releases, or duplicate event IDs
+    cannot produce unintended clicks.
+    """
+
+    def __init__(self) -> None:
+        self._events: list[DispatchedPracticeClick] = []
+        self._seen_event_ids: set[str] = set()
+        self.left_count = 0
+        self.right_count = 0
+        self.double_click_count = 0
+        self.rejected_count = 0
+
+    def dispatch(
+        self,
+        proposal: object,
+        *,
+        session_state_value: str,
+        session_epoch: int,
+        session_mode_value: str,
+        target_id: str | None,
+        target_verified: bool = True,
+    ) -> tuple[bool, str]:
+        if session_state_value != "Active":
+            self.rejected_count += 1
+            return False, f"state_not_active:{session_state_value}"
+        if session_mode_value != "practice":
+            self.rejected_count += 1
+            return False, f"mode_not_practice:{session_mode_value}"
+        origin_epoch = getattr(proposal, "origin_epoch")
+        release_epoch = getattr(proposal, "release_epoch")
+        if origin_epoch != session_epoch or release_epoch != session_epoch:
+            self.rejected_count += 1
+            return False, "stale_epoch"
+        if not target_verified or not target_id:
+            self.rejected_count += 1
+            return False, "target_not_verified"
+        event_id = str(getattr(proposal, "event_id"))
+        if event_id in self._seen_event_ids:
+            self.rejected_count += 1
+            return False, "duplicate_event_id"
+
+        raw_btn = getattr(proposal, "button")
+        button_value = raw_btn.value if hasattr(raw_btn, "value") else str(raw_btn)
+        if button_value not in ("left", "right"):
+            self.rejected_count += 1
+            return False, "invalid_button"
+
+        is_double = bool(getattr(proposal, "is_double_click_second", False))
+        self._seen_event_ids.add(event_id)
+        if button_value == "left":
+            self.left_count += 1
+            if is_double:
+                self.double_click_count += 1
+        else:
+            self.right_count += 1
+
+        self._events.append(
+            DispatchedPracticeClick(
+                event_id=event_id,
+                button=button_value,
+                target_id=target_id,
+                epoch=session_epoch,
+                mode=session_mode_value,
+                is_double_click_second=is_double,
+                target_x=float(getattr(proposal, "target_x")),
+                target_y=float(getattr(proposal, "target_y")),
+            )
+        )
+        return True, "dispatched"
+
+    def events(self) -> tuple[DispatchedPracticeClick, ...]:
+        return tuple(self._events)
+
+    def reset(self) -> None:
+        self._events.clear()
+        self._seen_event_ids.clear()
+        self.left_count = 0
+        self.right_count = 0
+        self.double_click_count = 0
+        self.rejected_count = 0
+
+
+# --- Phase 15 Part 15.3: Paired A/B Practice Trial Protocol Helpers ---
+
+class TrialCondition(str, Enum):
+    """Paired practice-only comparison conditions (A is NEVER desktop-eligible)."""
+
+    A_CAMERA_ONLY = "A_camera_only"
+    B_MARKER_SLEEVES = "B_marker_sleeves"
+
+
+TRIAL_CSV_HEADERS: tuple[str, ...] = (
+    "participant_code",
+    "consent_recorded",
+    "condition",
+    "order_group",
+    "trial_index",
+    "hardware_id",
+    "lighting_label",
+    "target_size_px",
+    "warmup_s",
+    "settings_profile",
+    "targets_total",
+    "targets_hit",
+    "targets_missed",
+    "distractor_moves",
+    "unwanted_distractor_actions",
+    "phrase_final_errors",
+    "phrase_corrections",
+    "recovery_time_s",
+    "effort_1_to_5",
+    "missing_data_reason",
+    "deviations",
+    "status",
+)
+
+
+@dataclass(frozen=True)
+class TrialConditionsMeta:
+    """Controlled setup conditions that MUST match across A and B for a pair."""
+
+    participant_code: str
+    hardware_id: str
+    lighting_label: str
+    target_size_px: int
+    warmup_s: float
+    settings_profile: str
+    condition: TrialCondition
+    order_group: str  # "A_first" | "B_first"
+
+
+def allow_condition_for_desktop_release(condition: TrialCondition) -> bool:
+    """Version A (camera-only continuity) is strictly practice-only."""
+    return condition is TrialCondition.B_MARKER_SLEEVES
+
+
+def validate_paired_conditions(
+    first: TrialConditionsMeta,
+    second: TrialConditionsMeta,
+) -> tuple[bool, str]:
+    """Verify matched hardware, lighting, target size, warm-up, and alternating order."""
+    if first.participant_code != second.participant_code:
+        return False, "participant_mismatch"
+    if first.condition is second.condition:
+        return False, "duplicate_condition"
+    if first.hardware_id != second.hardware_id:
+        return False, "hardware_mismatch"
+    if first.lighting_label != second.lighting_label:
+        return False, "lighting_mismatch"
+    if first.target_size_px != second.target_size_px:
+        return False, "target_size_mismatch"
+    if first.warmup_s != second.warmup_s:
+        return False, "warmup_mismatch"
+    if first.settings_profile != second.settings_profile:
+        return False, "settings_mismatch"
+    if first.order_group != second.order_group:
+        return False, "order_group_mismatch"
+    return True, "matched"
+
+
+def assigned_order_for_participant(participant_number: int) -> tuple[TrialCondition, TrialCondition]:
+    """Alternate starting condition strictly across sequential participant codes."""
+    if participant_number % 2 == 1:
+        return (TrialCondition.A_CAMERA_ONLY, TrialCondition.B_MARKER_SLEEVES)
+    return (TrialCondition.B_MARKER_SLEEVES, TrialCondition.A_CAMERA_ONLY)

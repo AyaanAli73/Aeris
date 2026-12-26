@@ -1,0 +1,12 @@
+{
+  "slide_id": "slide_01",
+  "title": "AERIS — Touchless Computer Control",
+  "subtitle": "Offline Windows 11 Hand Gesture Interface (College Project)",
+  "bullets": [
+    "Webcam + MediaPipe Tasks 21-point hand landmarks",
+    "Printed ArUco ID 07 wristband selects one control hand",
+    "Green index & blue thumb sleeves add supporting evidence",
+    "Starts Paused by default with practice mode enabled"
+  ],
+  "accent": "#14B8A6"
+}

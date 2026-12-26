@@ -1,0 +1,27 @@
+{
+  "schema": "aeris_evidence_v1",
+  "scope": "automated_offline_only",
+  "contains_personal_content": false,
+  "contains_credentials": false,
+  "python": "3.14.4 x64 (.venv)",
+  "suite": "tests/test_failure_matrix.py",
+  "summary": {
+    "automated_pass": 12,
+    "automated_fail": 0,
+    "live_hardware_status": "PENDING"
+  },
+  "cases": [
+    {"id": "T01", "evidence_id": "EV-T01-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false},
+    {"id": "T02", "evidence_id": "EV-T02-AUTO", "auto": "PASS", "live": "PENDING", "blocker": true},
+    {"id": "T03", "evidence_id": "EV-T03-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false},
+    {"id": "T04", "evidence_id": "EV-T04-AUTO", "auto": "PASS", "live": "PENDING", "blocker": true},
+    {"id": "T05", "evidence_id": "EV-T05-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false},
+    {"id": "T06", "evidence_id": "EV-T06-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false},
+    {"id": "T07", "evidence_id": "EV-T07-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false},
+    {"id": "T08", "evidence_id": "EV-T08-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false},
+    {"id": "T09", "evidence_id": "EV-T09-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false},
+    {"id": "T10", "evidence_id": "EV-T10-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false},
+    {"id": "T11", "evidence_id": "EV-T11-AUTO", "auto": "PASS", "live": "PENDING", "blocker": true},
+    {"id": "T12", "evidence_id": "EV-T12-AUTO", "auto": "PASS", "live": "PENDING", "blocker": false}
+  ]
+}

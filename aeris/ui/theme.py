@@ -231,4 +231,96 @@ QPushButton#SecondaryButton:hover {{
 QPushButton#SecondaryButton:focus {{
     border: 2px solid {COLOR_ACCENT_TEAL_HOVER};
 }}
+
+QPlainTextEdit#KeyboardDraftEdit {{
+    background-color: {COLOR_BG_CAMERA};
+    color: {COLOR_TEXT_PRIMARY};
+    border: 1px solid {COLOR_BORDER};
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 16px;
+}}
+
+QPlainTextEdit#KeyboardDraftEdit:focus {{
+    border: 2px solid {COLOR_ACCENT_TEAL_HOVER};
+}}
+
+QPushButton[class="kb-key"] {{
+    background-color: {COLOR_BG_CARD};
+    color: {COLOR_TEXT_PRIMARY};
+    border: 1px solid {COLOR_BORDER};
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 6px;
+}}
+
+QPushButton[class="kb-key"]:hover {{
+    border-color: {COLOR_ACCENT_TEAL};
+    background-color: #212D38;
+}}
+
+QPushButton[class="kb-key"]:focus,
+QPushButton[class="kb-key"][selected="true"] {{
+    border: 2px solid {COLOR_ACCENT_TEAL_HOVER};
+    background-color: {COLOR_ACCENT_TEAL_SUBTLE};
+    font-size: 20px;
+}}
+
+QPushButton#KbInsertButton {{
+    background-color: {COLOR_ACCENT_TEAL};
+    color: #042F2E;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 14px;
+}}
+
+QPushButton#KbInsertButton:focus {{
+    border: 2px solid {COLOR_TEXT_PRIMARY};
+}}
+
+QPushButton#KbCancelButton {{
+    background-color: {COLOR_STOP_BG};
+    color: {COLOR_STOP_TEXT};
+    border: 2px solid transparent;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 14px;
+}}
+
+QPushButton#KbCancelButton:focus {{
+    border: 2px solid {COLOR_TEXT_PRIMARY};
+}}
+
+QFrame#StatusStripOverlay {{
+    background-color: {COLOR_BG_CARD};
+    border: 1px solid {COLOR_BORDER};
+    border-radius: 10px;
+    color: {COLOR_TEXT_PRIMARY};
+    font-family: {FONT_FAMILY};
+}}
+
+QLabel#StripStateBadge {{
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 700;
+}}
+
+QPushButton#StripStopButton {{
+    background-color: {COLOR_STOP_BG};
+    color: {COLOR_STOP_TEXT};
+    border: 2px solid transparent;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+}}
+
+QPushButton#StripStopButton:focus {{
+    border: 2px solid {COLOR_TEXT_PRIMARY};
+}}
 """

@@ -1,0 +1,21 @@
+{
+  "schema": "aeris_evidence_v1",
+  "scope": "live_windows_viewers_check",
+  "date": "2026-12-24",
+  "script": "scripts/live_viewers_check.py",
+  "contains_personal_content": false,
+  "contains_credentials": false,
+  "exit_code": 0,
+  "duration_s": 108,
+  "results": {
+    "webengine_3d": {
+      "status": "PASS",
+      "backend": "qt_webengine",
+      "tools_tested": ["rotate", "move", "zoom", "reset", "resize", "one_hand_zoom_slider"]
+    },
+    "qt_media_backend": {
+      "status": "INIT_OK",
+      "note": "Initialized cleanly in Stopped state; actual clip decoding awaits local test .mp4."
+    }
+  }
+}

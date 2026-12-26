@@ -31,6 +31,7 @@ INDEX_MCP_INDEX = 5
 PINKY_MCP_INDEX = 17
 
 PRIMARY_CONTROL_MARKER_ID = 7
+SECONDARY_CONTROL_MARKER_ID = 23
 
 DEFAULT_MIN_PALM_WIDTH_PX = 18.0
 DEFAULT_MAX_WRIST_SCORE = 1.15
@@ -541,3 +542,77 @@ class HandLockTracker:
             self._reason = "acquiring"
 
         return self._snapshot()
+
+
+@dataclass(frozen=True)
+class TwoHandAssociationResult:
+    """Simultaneous unambiguous association for markers ID 07 and ID 23."""
+
+    accepted: bool
+    primary: AssociationResult
+    secondary: AssociationResult
+    wrist_07_px: AnalysisPixel | None
+    wrist_23_px: AnalysisPixel | None
+    distance_px: float | None
+    reason: str
+
+
+def select_two_control_hands(
+    hands: Sequence[HandObservation],
+    markers: Sequence[MarkerObservation],
+    frame_width: float,
+    frame_height: float,
+    *,
+    primary_marker_id: int = PRIMARY_CONTROL_MARKER_ID,
+    secondary_marker_id: int = SECONDARY_CONTROL_MARKER_ID,
+    min_palm_width_px: float = DEFAULT_MIN_PALM_WIDTH_PX,
+    max_wrist_score: float = DEFAULT_MAX_WRIST_SCORE,
+    min_margin: float = DEFAULT_MIN_SCORE_MARGIN,
+) -> TwoHandAssociationResult:
+    """Match ID 07 and ID 23 unambiguously to two DISTINCT valid wrists."""
+    res_p = select_control_hand(
+        hands,
+        markers,
+        frame_width,
+        frame_height,
+        target_marker_id=primary_marker_id,
+        min_palm_width_px=min_palm_width_px,
+        max_wrist_score=max_wrist_score,
+        min_margin=min_margin,
+    )
+    res_s = select_control_hand(
+        hands,
+        markers,
+        frame_width,
+        frame_height,
+        target_marker_id=secondary_marker_id,
+        min_palm_width_px=min_palm_width_px,
+        max_wrist_score=max_wrist_score,
+        min_margin=min_margin,
+    )
+    if res_p.status is not AssociationStatus.MATCHED or res_p.selected_index is None or res_p.selected_hand is None:
+        return TwoHandAssociationResult(False, res_p, res_s, None, None, None, res_p.reason)
+    if res_s.status is not AssociationStatus.MATCHED or res_s.selected_index is None or res_s.selected_hand is None:
+        return TwoHandAssociationResult(False, res_p, res_s, None, None, None, res_s.reason)
+
+    if res_p.selected_index == res_s.selected_index:
+        return TwoHandAssociationResult(
+            False, res_p, res_s, None, None, None, "same_wrist_for_both_markers"
+        )
+
+    w_p = normalized_to_analysis_pixel(
+        res_p.selected_hand.landmarks[WRIST_LANDMARK_INDEX].x,
+        res_p.selected_hand.landmarks[WRIST_LANDMARK_INDEX].y,
+        frame_width,
+        frame_height,
+    )
+    w_s = normalized_to_analysis_pixel(
+        res_s.selected_hand.landmarks[WRIST_LANDMARK_INDEX].x,
+        res_s.selected_hand.landmarks[WRIST_LANDMARK_INDEX].y,
+        frame_width,
+        frame_height,
+    )
+    dist = pixel_distance(w_p, w_s)
+    if not math.isfinite(dist):
+        return TwoHandAssociationResult(False, res_p, res_s, None, None, None, "non_finite_distance")
+    return TwoHandAssociationResult(True, res_p, res_s, w_p, w_s, dist, "ok")

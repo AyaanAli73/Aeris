@@ -139,6 +139,7 @@ class ProfileStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(str(self.db_path))
         self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA foreign_keys = ON")
         self._ensure_schema()
 
     def _ensure_schema(self) -> None:
@@ -252,6 +253,22 @@ class ProfileStore:
         if row is None:
             return None
         return self._row_to_profile(row)
+
+    def get_profile_or_defaults(self, profile_id: str) -> tuple[UserProfile, str | None]:
+        """Return validated profile or safe defaults + explanation on invalid fields."""
+        try:
+            prof = self.get_profile(profile_id)
+        except (ProfileValidationError, ValueError, TypeError) as exc:
+            return (
+                UserProfile(profile_id=profile_id, name="Default Profile"),
+                f"Invalid saved settings ({exc}) — safe defaults restored.",
+            )
+        if prof is None:
+            return (
+                UserProfile(profile_id=profile_id, name="Default Profile"),
+                f"Profile '{profile_id}' not found — safe defaults loaded.",
+            )
+        return prof, None
 
     def list_profiles(self) -> tuple[UserProfile, ...]:
         rows = self._conn.execute("SELECT * FROM profiles ORDER BY name ASC, profile_id ASC").fetchall()

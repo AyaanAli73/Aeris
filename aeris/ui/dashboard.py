@@ -17,7 +17,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QAbstractNativeEventFilter, Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -33,7 +33,16 @@ from PySide6.QtWidgets import (
 )
 
 from aeris.capture.camera import CameraProvider
-from aeris.control.session import Session, SessionState
+from aeris.control.session import ControlEvent, ControlStateMachine, Session, SessionState
+from aeris.outputs.hotkeys import (
+    DEFAULT_STOP_HOTKEY,
+    WM_HOTKEY,
+    EmergencyStopController,
+    HotkeyBackend,
+    HotkeyRegistrationResult,
+    HotkeyStatus,
+    Win32HotkeyBackend,
+)
 from aeris.startup import StartupReport, build_startup_report
 from aeris.ui.camera_setup import CameraSetupPanel
 from aeris.ui.theme import (
@@ -88,14 +97,22 @@ class AerisDashboard(QMainWindow):
         self,
         report: StartupReport | None = None,
         camera_provider: CameraProvider | None = None,
+        hotkey_backend: HotkeyBackend | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._report = report if report is not None else build_startup_report()
-        self._session: Session = self._report.session
+        self._state_machine = ControlStateMachine(self._report.session)
+        self._session: Session = self._state_machine.session
         self._camera_provider = camera_provider
         self._camera_status_text = "ON" if self._session.settings.camera_enabled else "OFF — Idle"
         self.preferred_camera_index: int | None = None
+        self.emergency_stop: EmergencyStopController | None = (
+            EmergencyStopController(hotkey_backend, self.emergency_stop_triggered)
+            if hotkey_backend is not None
+            else None
+        )
+        self._hotkey_status_text = "Not registered"
 
         self.setWindowTitle("AERIS — Touchless Computer Control")
         self.setMinimumSize(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
@@ -161,6 +178,13 @@ class AerisDashboard(QMainWindow):
             layout.addWidget(btn)
 
         layout.addStretch(1)
+
+        self.setup_wizard_button = QPushButton("Setup Wizard", rail)
+        self.setup_wizard_button.setObjectName("SecondaryButton")
+        self.setup_wizard_button.setAccessibleName("Open guided first-run setup wizard")
+        self.setup_wizard_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setup_wizard_button.clicked.connect(lambda: self.open_setup_wizard())
+        layout.addWidget(self.setup_wizard_button)
 
         footer = QLabel("Local only • No devices active", rail)
         footer.setObjectName("MutedNote")
@@ -296,6 +320,7 @@ class AerisDashboard(QMainWindow):
         self.mic_label = self._add_status_row(layout, "Microphone")
         self.cloud_label = self._add_status_row(layout, "Cloud")
         self.desktop_label = self._add_status_row(layout, "Desktop output")
+        self.hotkey_status_label = self._add_status_row(layout, "Emergency shortcut")
 
         if self._report.fallback_used:
             self.fallback_note = QLabel("Config: Fallback to safe defaults", panel)
@@ -342,6 +367,16 @@ class AerisDashboard(QMainWindow):
         parent_layout.addSpacing(2)
         return val_label
 
+    def open_setup_wizard(self, profile_store: object | None = None):
+        """Launch the linear first-run SetupWizard without opening devices."""
+        from aeris.ui.setup_wizard import SetupWizard
+
+        wiz = SetupWizard(profile_store=profile_store, parent=None)  # type: ignore[arg-type]
+        wiz.resize(860, 560)
+        wiz.show()
+        self._active_wizard = wiz
+        return wiz
+
     def _select_page(self, index: int) -> None:
         self.page_stack.setCurrentIndex(index)
         label = NAV_PAGES[index][0]
@@ -371,6 +406,44 @@ class AerisDashboard(QMainWindow):
         self.mic_label.setText(_on_off(settings.microphone_enabled))
         self.cloud_label.setText(_on_off(settings.cloud_enabled))
         self.desktop_label.setText(_on_off(settings.desktop_output_enabled))
+        if hasattr(self, "hotkey_status_label"):
+            self.hotkey_status_label.setText(self._hotkey_status_text)
+
+    def register_emergency_hotkey(
+        self,
+        shortcut: str = DEFAULT_STOP_HOTKEY,
+    ) -> HotkeyRegistrationResult | None:
+        """Attempt to register the global emergency stop shortcut."""
+        if self.emergency_stop is None:
+            self._hotkey_status_text = "Unavailable (no hotkey backend)"
+            self._refresh_status_labels()
+            return None
+        result = self.emergency_stop.register(shortcut)
+        if result.status is HotkeyStatus.REGISTERED:
+            self._hotkey_status_text = f"{result.shortcut} (Registered)"
+        elif result.status is HotkeyStatus.CONFLICT:
+            self._hotkey_status_text = f"{result.shortcut} conflict — pick alternative"
+        else:
+            self._hotkey_status_text = f"{result.shortcut} ({result.status.value})"
+        self._refresh_status_labels()
+        return result
+
+    def desktop_control_allowed(self) -> bool:
+        """True only if emergency hotkey registered AND practice stop verified."""
+        return (
+            self.emergency_stop is not None
+            and self.emergency_stop.can_enable_desktop_control()
+        )
+
+    def emergency_stop_triggered(self) -> None:
+        """Emergency stop handler: forces Stopped, bumps epoch, releases camera."""
+        if hasattr(self, "camera_setup_panel"):
+            self.camera_setup_panel.release_camera(emit_idle=False)
+        self._camera_status_text = "OFF — Idle"
+        res = self._state_machine.transition(ControlEvent.STOP)
+        self._session = res.session
+        self._refresh_status_labels()
+        self.stop_action_note.setText("Emergency stop triggered — restart manually.")
 
     def stop_control(self) -> None:
         """Local pause command: releases camera, sets Paused, clears hand and held inputs."""
@@ -382,6 +455,8 @@ class AerisDashboard(QMainWindow):
             selected_hand=None,
             held_inputs=(),
             settings=self._session.settings,
+            epoch=self._session.epoch,
+            mode=self._session.mode,
         )
         self._refresh_status_labels()
         self.stop_action_note.setText("Paused locally — hand cleared and inputs released.")
@@ -389,6 +464,8 @@ class AerisDashboard(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
         if hasattr(self, "camera_setup_panel"):
             self.camera_setup_panel.release_camera(emit_idle=False)
+        if self.emergency_stop is not None:
+            self.emergency_stop.unregister()
         super().closeEvent(event)
 
     def set_session_for_testing(self, session: Session) -> None:
@@ -412,6 +489,27 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+class _Win32HotkeyEventFilter(QAbstractNativeEventFilter):
+    """Routes Win32 WM_HOTKEY messages from the Qt event loop to EmergencyStopController."""
+
+    def __init__(self, controller: EmergencyStopController) -> None:
+        super().__init__()
+        self._controller = controller
+
+    def nativeEventFilter(self, event_type: object, message: object) -> tuple[bool, int]:  # noqa: N802
+        if sys.platform.startswith("win") and event_type in (b"windows_generic_MSG", "windows_generic_MSG"):
+            try:
+                import ctypes
+                from ctypes import wintypes
+
+                msg = ctypes.cast(int(message), ctypes.POINTER(wintypes.MSG)).contents  # type: ignore[arg-type]
+                if msg.message == WM_HOTKEY and self._controller.handle_hotkey_message(int(msg.wParam)):
+                    return True, 0
+            except Exception:  # noqa: BLE001
+                return False, 0
+        return False, 0
+
+
 def run_dashboard(argv: Sequence[str] | None = None) -> int:
     """Deliberate GUI entry point for the AERIS dashboard."""
     args = _build_parser().parse_args(argv)
@@ -424,7 +522,15 @@ def run_dashboard(argv: Sequence[str] | None = None) -> int:
     if owns_app:
         app = QApplication(sys.argv[:1])
 
-    window = AerisDashboard(report=report)
+    window = AerisDashboard(report=report, hotkey_backend=Win32HotkeyBackend())
+    window.register_emergency_hotkey(DEFAULT_STOP_HOTKEY)
+    event_filter = (
+        _Win32HotkeyEventFilter(window.emergency_stop)
+        if window.emergency_stop is not None
+        else None
+    )
+    if event_filter is not None and app is not None:
+        app.installNativeEventFilter(event_filter)
     window.show()
     if owns_app:
         return int(app.exec())

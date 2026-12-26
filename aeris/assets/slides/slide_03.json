@@ -1,0 +1,12 @@
+{
+  "slide_id": "slide_03",
+  "title": "Safety, Privacy & Offline Operation",
+  "subtitle": "Fail-Closed Control Rules Built Into Every Phase",
+  "bullets": [
+    "No continuous recording or raw webcam frames stored on disk",
+    "Global Ctrl + Alt + F10 Stop works independently of vision",
+    "Ambiguous, stale, or missing wrist marker immediately suspends control",
+    "Original presentation slides stay unchanged in local storage"
+  ],
+  "accent": "#F59E0B"
+}

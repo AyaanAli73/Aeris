@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:;"
+  />
+  <title>AERIS 3D Scene (Offline)</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1220;
+      color: #e2e8f0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    #stage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #hud {
+      position: fixed;
+      left: 12px;
+      bottom: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="AERIS offline 3D cube scene"></canvas>
+  <div id="hud">Offline 3D Cube — Relative UI view (Tool: rotate)</div>
+  <script src="./scene.js"></script>
+</body>
+</html>

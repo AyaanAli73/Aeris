@@ -1,0 +1,12 @@
+{
+  "slide_id": "slide_02",
+  "title": "Exclusive Modes: Slides, Point & Draw",
+  "subtitle": "Preventing Accidental Slide Changes During Annotations",
+  "bullets": [
+    "Slides mode: deliberate navigation between presentation pages",
+    "Point mode: temporary laser-style highlight without editing slides",
+    "Draw mode: smooth ink strokes kept separate from slide files",
+    "Switching tools cancels any pending gesture and bumps generation"
+  ],
+  "accent": "#2DD4BF"
+}
